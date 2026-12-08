@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manual do rperez-stack</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: datasheet de engenharia, preciso e calmo
+   IDEA: um manual técnico encadernado, uma página por capítulo
+   PICTURE: os diagramas de fluxo do próprio sistema, grandes
+   COLOUR and TYPE: faixa cobalto, papel branco, zonas azul-pálido; Space Grotesk + Inter
+   LAYOUT: faixa de título, índice lateral, uma página por vez */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d14,#e8ebf5);--mute:light-dark(#4a5068,#9aa1b8);--zone:light-dark(#eef2ff,#131a33);--line:light-dark(#a9b0c4,#4a5478);--acc:light-dark(#1240e0,#6f8dff);--accfill:light-dark(#dfe6ff,#1a2758);--strip:#1240e0}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.1;text-wrap:balance;margin:0}
+a{color:var(--acc)}code{font:14px/1.4 ui-monospace,Menlo,monospace;background:var(--zone);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre,.scroll{overflow-x:auto}html{scroll-padding-top:72px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<style>
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-size:12px}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.strip{background:var(--strip);color:#fff;padding:22px max(5vw,16px) 20px}
+.strip h1{font-size:clamp(28px,4vw,44px)}
+.strip p{margin:6px 0 0;color:#d6defd;max-width:70ch}
+.strip .cmd{display:inline-block;margin-top:12px;font:15px ui-monospace,Menlo,monospace;background:rgba(255,255,255,.14);padding:6px 10px;border-radius:6px}
+</style>
+<header class="strip">
+  <h1>Manual do rperez-stack</h1>
+  <p>Um comando transforma um pedido curto em um fluxo de engenharia: entender, planejar, implementar, provar e entregar. Funciona no Claude Code e no Devin.</p>
+  <span class="cmd">/rperez-mode &lt;resultado&gt; [como verificar]</span>
+</header>
+
+<style>
+.shell{display:grid;grid-template-columns:240px minmax(0,1fr);max-width:1240px;margin:0 auto}
+nav.toc{border-right:1px solid var(--line);padding:24px 16px;position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto}
+nav.toc a{display:flex;gap:10px;align-items:center;min-height:40px;padding:6px 10px;border-radius:6px;color:var(--ink);text-decoration:none;font-size:15px}
+nav.toc a span{color:var(--mute);font-size:13px;width:18px}
+nav.toc a:hover{background:var(--zone)}
+nav.toc a[aria-current=page]{background:var(--accfill);color:var(--acc);font-weight:600}
+nav.toc a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+main{padding:32px max(4vw,16px) 48px}
+.view{display:none;max-width:860px}.view.on{display:block}
+.view h2{font-size:clamp(26px,3vw,36px);margin-bottom:14px}
+.view h3{font-size:20px;margin:28px 0 8px}
+.lead{font-size:18px;color:var(--ink);max-width:70ch}
+.view p,.view li{max-width:70ch}
+.note{color:var(--mute);font-size:15px}
+table{border-collapse:collapse;width:100%;margin:16px 0;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;background:var(--zone)}
+.fig{margin:20px 0;background:var(--zone);border-radius:10px;padding:12px;overflow-x:auto}
+.fig svg{display:block;width:100%;min-width:620px;height:auto}
+.fig figcaption{font-size:13px;color:var(--mute);padding:8px 4px 0}
+.code{position:relative;margin:14px 0}
+.code pre{background:var(--zone);border-radius:8px;padding:14px 16px;margin:0;font:14px/1.5 ui-monospace,Menlo,monospace}
+.copy{position:absolute;top:6px;right:6px;min-height:36px;padding:0 12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;font:13px Inter,sans-serif;cursor:pointer}
+.pager{display:flex;justify-content:space-between;gap:12px;margin-top:40px;border-top:1px solid var(--line);padding-top:20px;flex-wrap:wrap}
+.pager button{min-height:44px;padding:0 16px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;font:15px Inter,sans-serif;cursor:pointer}
+.pager button:hover{border-color:var(--acc);color:var(--acc)}
+.pager button[hidden]{display:none}
+.bx{fill:none;stroke:var(--line);stroke-width:1.25}
+.ac{fill:var(--accfill);stroke:var(--acc);stroke-width:2}
+.zn{fill:var(--bg);stroke:var(--line);stroke-width:1.25}
+.cn{fill:none;stroke:var(--line);stroke-width:1.25}
+.tt{font:600 15px "Space Grotesk",Inter,sans-serif;fill:var(--ink)}
+.tn{font:600 13px Inter,sans-serif;fill:var(--ink)}
+.tr{font:400 13px Inter,sans-serif;fill:var(--ink)}
+.tb{font:400 11.5px Inter,sans-serif;fill:var(--mute)}
+.ah{fill:var(--line)}
+@media(max-width:900px){.shell{grid-template-columns:minmax(0,1fr)}nav.toc{position:static;border-right:0;border-bottom:1px solid var(--line);display:flex;overflow-x:auto;max-height:none;padding:8px max(4vw,12px);gap:4px}nav.toc a{flex:none;white-space:nowrap}nav.toc a span{display:none}}
+</style>
+
+<div class="shell">
+<nav class="toc" aria-label="Capítulos">
+  <a href="#visao-geral"><span>1</span>Visão geral</a>
+  <a href="#instalacao"><span>2</span>Instalação</a>
+  <a href="#primeiro-uso"><span>3</span>Primeiro uso</a>
+  <a href="#fluxo"><span>4</span>Fluxo completo</a>
+  <a href="#playbooks"><span>5</span>Playbooks</a>
+  <a href="#modelos"><span>6</span>Modelos por papel</a>
+  <a href="#comandos"><span>7</span>Comandos auxiliares</a>
+  <a href="#arena-swarm"><span>8</span>Arena, Swarm e revisão</a>
+  <a href="#portoes"><span>9</span>Portões de aprovação</a>
+  <a href="#exemplos"><span>10</span>Exemplos práticos</a>
+  <a href="#problemas"><span>11</span>Problemas comuns</a>
+</nav>
+<main>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs></svg>
+
+<section class="view" id="visao-geral" data-title="Visão geral">
+  <h2>Visão geral</h2>
+  <p class="lead">O rperez-stack é a sua versão da <a href="https://flaviocopes.com/pstack">pstack</a>, metodologia criada por Lauren Tan (@poteto), com nomes e regras próprios. Você fala só com o agente líder; ele decide e delega o trabalho braçal.</p>
+  <ul>
+    <li>Cada papel usa o modelo certo: um modelo forte decide, modelos mais baratos executam.</li>
+    <li>O líder confere o diff real e não confia no relato do subagente.</li>
+    <li>Nada termina sem evidência: teste falhando antes, passando depois.</li>
+  </ul>
+  <figure class="fig">
+  <svg viewBox="0 0 760 500" role="img" aria-label="Um comando aciona o líder, que consulta regras e delega aos subagentes">
+    <text class="tt" x="36" y="32">Um comando aciona o líder, que consulta regras e delega aos subagentes</text>
+    <g class="cn" marker-end="url(#ar)"><path d="M380 100V138" marker-end="url(#ar)"/><path d="M260 212V236H144V258" marker-end="url(#ar)"/><path d="M380 212V258" marker-end="url(#ar)"/><path d="M500 212V236H616V258" marker-end="url(#ar)"/><path d="M560 176H744V424H726" marker-end="url(#ar)"/></g>
+    <text class="tb" x="572" y="168">delega e revisa o diff</text>
+    <rect class="bx" x="230" y="56" width="300" height="44" rx="8"/><text class="tn" x="380" y="83" text-anchor="middle">Você: /rperez-mode + como verificar</text>
+    <rect class="ac" x="200" y="140" width="360" height="72" rx="8"/><text class="tn" x="380" y="164" text-anchor="middle">Roteador · agente líder</text><text class="tb" x="380" y="182" text-anchor="middle" style="fill:var(--ink)">Escolhe o playbook, delega, revisa o diff real</text><text class="tb" x="380" y="198" text-anchor="middle" style="fill:var(--ink)">e conversa com você nos portões de aprovação</text>
+    <rect class="bx" x="36" y="260" width="216" height="72" rx="8"/><text class="tn" x="144" y="284" text-anchor="middle">Princípios</text><text class="tb" x="144" y="302" text-anchor="middle">~12 regras que guiam decisões</text><text class="tb" x="144" y="318" text-anchor="middle">lidas sob demanda</text>
+    <rect class="bx" x="272" y="260" width="216" height="72" rx="8"/><text class="tn" x="380" y="284" text-anchor="middle">Playbooks</text><text class="tb" x="380" y="302" text-anchor="middle">Bug fix, Feature, Refactoring,</text><text class="tb" x="380" y="318" text-anchor="middle">Perf, Investigation e outros</text>
+    <rect class="bx" x="508" y="260" width="216" height="72" rx="8"/><text class="tn" x="616" y="284" text-anchor="middle">Comandos auxiliares</text><text class="tb" x="616" y="302" text-anchor="middle">how, architect, interrogate,</text><text class="tb" x="616" y="318" text-anchor="middle">arena, swarm, verify</text>
+    <rect class="zn" x="36" y="372" width="688" height="104" rx="8"/><text class="tn" x="52" y="394">Subagentes · cada um fixado em um modelo</text>
+    <rect class="bx" x="52" y="408" width="152" height="52" rx="8"/><text class="tn" x="128" y="430" text-anchor="middle">implementer</text><text class="tb" x="128" y="448" text-anchor="middle">código do dia a dia</text>
+    <rect class="bx" x="220" y="408" width="152" height="52" rx="8"/><text class="tn" x="296" y="430" text-anchor="middle">hard-change</text><text class="tb" x="296" y="448" text-anchor="middle">mudanças difíceis</text>
+    <rect class="bx" x="388" y="408" width="152" height="52" rx="8"/><text class="tn" x="464" y="430" text-anchor="middle">explorer</text><text class="tb" x="464" y="448" text-anchor="middle">só leitura, barato</text>
+    <rect class="bx" x="556" y="408" width="152" height="52" rx="8"/><text class="tn" x="632" y="430" text-anchor="middle">revisores + juiz</text><text class="tb" x="632" y="448" text-anchor="middle">revisão e notas</text>
+  </svg>
+  <figcaption>Peças do rperez-stack: 1 comando, 1 líder, 4 tipos de subagente.</figcaption>
+  </figure>
+  <p>O líder lê princípios e playbooks, chama os comandos auxiliares e repassa o trabalho braçal aos subagentes, conferindo tudo que volta.</p>
+</section>
+
+<section class="view" id="instalacao" data-title="Instalação">
+  <h2>Instalação</h2>
+  <p class="lead">O próprio agente faz a instalação: você cola o prompt e ele cria as skills, os subagentes e o mapa de modelos. Basta uma sessão.</p>
+  <ol>
+    <li>Abra uma sessão nova na raiz do repositório onde vai usar o fluxo. No Claude Code, use <code>prompt-rperez-stack-claude-code-v2.md</code>; no Devin (CLI ou Desktop), <code>prompt-rperez-stack-devin.md</code>.</li>
+    <li>Cole o prompt inteiro e envie.</li>
+    <li>O agente roda o <code>/rperez-setup</code> e mostra o mapa de papéis e modelos. Aprove ou peça ajustes.</li>
+    <li>Ele cria os arquivos e roda dois testes: uma investigação do repositório e um bug simulado.</li>
+    <li>Confira a árvore de arquivos e o resultado dos testes. Se os dois passaram, está pronto.</li>
+    <li>Faça commit das pastas criadas para o time inteiro usar a mesma versão.</li>
+  </ol>
+  <table class="stack">
+    <thead><tr><th>Onde fica</th><th>Claude Code</th><th>Devin</th></tr></thead>
+    <tbody>
+      <tr><td>Skills (comandos)</td><td><code>.claude/skills/</code></td><td><code>.agents/skills/</code></td></tr>
+      <tr><td>Subagentes</td><td><code>.claude/agents/</code></td><td><code>.devin/agents/</code></td></tr>
+      <tr><td>Mapa de modelos</td><td><code>.claude/rperez-models.md</code></td><td><code>.devin/rperez-models.md</code></td></tr>
+      <tr><td>Uso global</td><td><code>~/.claude/skills/</code> e <code>~/.claude/agents/</code></td><td><code>~/.config/devin/skills/</code> e <code>~/.config/devin/agents/</code></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="view" id="primeiro-uso" data-title="Primeiro uso">
+  <h2>Primeiro uso: o comando /rperez-mode</h2>
+  <p class="lead">No dia a dia você digita um único comando, com duas partes: o resultado que quer e como provar que deu certo. O resto o roteador decide.</p>
+  <div class="code"><pre>/rperez-mode &lt;resultado desejado&gt; [como verificar]</pre><button class="copy" type="button">Copiar</button></div>
+  <table class="stack">
+    <thead><tr><th>Parte</th><th>O que escrever</th><th>Exemplo</th></tr></thead>
+    <tbody>
+      <tr><td>Resultado desejado</td><td>O que deve existir ou mudar, não como fazer</td><td>"o endpoint /propostas aceita filtro por status"</td></tr>
+      <tr><td>Como verificar</td><td>O teste, comando ou tela que prova o resultado</td><td>"GET /propostas?status=aprovada retorna só aprovadas"</td></tr>
+    </tbody>
+  </table>
+  <h3>Exemplos que funcionam bem</h3>
+  <div class="code"><pre>/rperez-mode corrigir o cálculo de desconto que zera em pedidos acima de 10 itens; o teste test_desconto_lote deve passar</pre><button class="copy" type="button">Copiar</button></div>
+  <div class="code"><pre>/rperez-mode adicionar exportação CSV na tela de propostas; baixar o arquivo e conferir as colunas</pre><button class="copy" type="button">Copiar</button></div>
+  <div class="code"><pre>/rperez-mode investigation: por que o login demora 4 segundos no primeiro acesso?</pre><button class="copy" type="button">Copiar</button></div>
+  <p class="note">Evite pedidos sem critério de pronto ("melhore o código"). Sem uma forma de verificar, o fluxo não tem como provar o resultado e pergunta antes de seguir.</p>
+</section>
+
+<section class="view" id="fluxo" data-title="Fluxo completo">
+  <h2>Fluxo completo</h2>
+  <p class="lead">Toda execução do <code>/rperez-mode</code> percorre as mesmas nove etapas. Playbooks só de leitura, como Investigation, terminam na resposta, sem commit nem PR.</p>
+  <figure class="fig">
+  <svg viewBox="0 0 760 476" role="img" aria-label="Nove etapas, com duas paradas para a sua aprovação">
+    <text class="tt" x="36" y="32">Nove etapas, com duas paradas para a sua aprovação</text>
+    <g class="cn"><path d="M244 88H274" marker-end="url(#ar)"/><path d="M484 88H514" marker-end="url(#ar)"/><path d="M620 116V144H140V170" marker-end="url(#ar)"/><path d="M244 200H274" marker-end="url(#ar)"/><path d="M484 200H514" marker-end="url(#ar)"/><path d="M620 228V256H140V282" marker-end="url(#ar)"/><path d="M244 312H274" marker-end="url(#ar)"/><path d="M484 312H514" marker-end="url(#ar)"/><path d="M620 340V368H140V394" marker-end="url(#ar)"/><path d="M244 424H274" marker-end="url(#ar)"/></g>
+    <rect class="bx" x="36" y="60" width="208" height="56" rx="8"/><text class="tn" x="140" y="84" text-anchor="middle">1 · Carregar princípios</text><text class="tb" x="140" y="102" text-anchor="middle">só os que afetam decisões</text>
+    <rect class="bx" x="276" y="60" width="208" height="56" rx="8"/><text class="tn" x="380" y="84" text-anchor="middle">2 · Escolher playbook</text><text class="tb" x="380" y="102" text-anchor="middle">bug, feature, investigação...</text>
+    <rect class="bx" x="516" y="60" width="208" height="56" rx="8"/><text class="tn" x="620" y="84" text-anchor="middle">3 · Montar a lista</text><text class="tb" x="620" y="102" text-anchor="middle">passos viram tarefas</text>
+    <rect class="bx" x="36" y="172" width="208" height="56" rx="8"/><text class="tn" x="140" y="196" text-anchor="middle">4 · Entender e planejar</text><text class="tb" x="140" y="214" text-anchor="middle">/how, /architect, /arena</text>
+    <rect class="ac" x="276" y="172" width="208" height="56" rx="8"/><text class="tn" x="380" y="196" text-anchor="middle">Portão 1 · você aprova</text><text class="tb" x="380" y="214" text-anchor="middle" style="fill:var(--ink)">plano, arquivos e modelos</text>
+    <rect class="bx" x="516" y="172" width="208" height="56" rx="8"/><text class="tn" x="620" y="196" text-anchor="middle">5 · Delegar o código</text><text class="tb" x="620" y="214" text-anchor="middle">subagente no modelo do papel</text>
+    <rect class="bx" x="36" y="284" width="208" height="56" rx="8"/><text class="tn" x="140" y="308" text-anchor="middle">6 · Líder revisa o diff</text><text class="tb" x="140" y="326" text-anchor="middle">relato não é prova</text>
+    <rect class="bx" x="276" y="284" width="208" height="56" rx="8"/><text class="tn" x="380" y="308" text-anchor="middle">7 · Verificar com prova</text><text class="tb" x="380" y="326" text-anchor="middle">falhou? volta ao passo 5</text>
+    <rect class="bx" x="516" y="284" width="208" height="56" rx="8"/><text class="tn" x="620" y="308" text-anchor="middle">8 · Limpar e revisar</text><text class="tb" x="620" y="326" text-anchor="middle">/interrogate multi-modelo</text>
+    <rect class="ac" x="36" y="396" width="208" height="56" rx="8"/><text class="tn" x="140" y="420" text-anchor="middle">Portão 2 · você aprova</text><text class="tb" x="140" y="438" text-anchor="middle" style="fill:var(--ink)">diff, evidência e revisão</text>
+    <rect class="bx" x="276" y="396" width="208" height="56" rx="8"/><text class="tn" x="380" y="420" text-anchor="middle">9 · Commit e PR</text><text class="tb" x="380" y="438" text-anchor="middle">commits pequenos, PR pronto</text>
+  </svg>
+  <figcaption>Fluxo do /rperez-mode: 9 etapas, 2 portões.</figcaption>
+  </figure>
+  <p>Os dois blocos azuis são os únicos momentos em que o fluxo espera por você. Etapas puladas continuam na lista como <code>skip: motivo</code>, para você ver o que ficou de fora e por quê.</p>
+</section>
+
+<section class="view" id="playbooks" data-title="Playbooks">
+  <h2>Playbooks</h2>
+  <p class="lead">O roteador classifica o pedido e escolhe um de seis playbooks. Cada playbook traz os passos, o critério de pronto e a evidência que você vai receber.</p>
+  <figure class="fig">
+  <svg viewBox="0 0 760 500" role="img" aria-label="O tipo de pedido define o playbook e a evidência exigida">
+    <text class="tt" x="36" y="32">O tipo de pedido define o playbook e a evidência exigida</text>
+    <g class="cn"><path d="M196 268H212V88H418" marker-end="url(#ar)"/><path d="M212 160H418" marker-end="url(#ar)"/><path d="M212 232H418" marker-end="url(#ar)"/><path d="M212 304H418" marker-end="url(#ar)"/><path d="M212 376H418" marker-end="url(#ar)"/><path d="M212 268V448H418" marker-end="url(#ar)"/></g>
+    <rect class="ac" x="36" y="240" width="160" height="56" rx="8"/><text class="tn" x="116" y="264" text-anchor="middle">Seu pedido</text><text class="tb" x="116" y="282" text-anchor="middle" style="fill:var(--ink)">o roteador classifica</text>
+    <text class="tb" x="228" y="80">algo quebrado ou errado</text><text class="tb" x="228" y="152">comportamento novo</text><text class="tb" x="228" y="224">melhorar código sem mudar</text><text class="tb" x="228" y="296">lentidão ou memória</text><text class="tb" x="228" y="368">só uma pergunta</text><text class="tb" x="228" y="440">grande ou sem encaixe</text>
+    <rect class="bx" x="420" y="60" width="304" height="56" rx="8"/><text class="tn" x="436" y="84">Bug fix</text><text class="tb" x="436" y="102">reproduz, acha a causa, corrige, prova</text>
+    <rect class="bx" x="420" y="132" width="304" height="56" rx="8"/><text class="tn" x="436" y="156">Feature</text><text class="tb" x="436" y="174">aceite, plano, testes na base, verificação</text>
+    <rect class="bx" x="420" y="204" width="304" height="56" rx="8"/><text class="tn" x="436" y="228">Refactoring</text><text class="tb" x="436" y="246">testes de caracterização antes de mexer</text>
+    <rect class="bx" x="420" y="276" width="304" height="56" rx="8"/><text class="tn" x="436" y="300">Perf issue</text><text class="tb" x="436" y="318">mede antes e depois com o mesmo método</text>
+    <rect class="bx" x="420" y="348" width="304" height="56" rx="8"/><text class="tn" x="436" y="372">Investigation</text><text class="tb" x="436" y="390">só leitura: resposta com arquivos e linhas</text>
+    <rect class="bx" x="420" y="420" width="304" height="56" rx="8"/><text class="tn" x="436" y="444">Figure it out</text><text class="tb" x="436" y="462">cria playbook sob medida e pede aprovação</text>
+  </svg>
+  <figcaption>Roteamento: 6 tipos de pedido, 6 playbooks.</figcaption>
+  </figure>
+  <p>Quando o pedido não se encaixa em nenhum, o Figure it out monta um playbook novo e, depois da sua aprovação, salva em <code>playbooks/custom/</code>. Na próxima vez ele já existe. Um sétimo playbook, Opening a PR, fecha todos os que alteram código.</p>
+</section>
+
+<section class="view" id="modelos" data-title="Modelos por papel">
+  <h2>Modelos por papel</h2>
+  <p class="lead">Cada etapa roda no modelo que faz aquele trabalho melhor pelo menor custo. O mapa fica em <code>rperez-models.md</code> e você pode editá-lo quando quiser.</p>
+  <table class="stack">
+    <thead><tr><th>Papel</th><th>Quem executa</th><th>Claude Code</th><th>Devin</th><th>Faz o quê</th></tr></thead>
+    <tbody>
+      <tr><td>Líder</td><td>sessão principal</td><td>opus</td><td>opus</td><td>Decide, revisa o diff, escreve a resposta final</td></tr>
+      <tr><td>Implementação</td><td><code>rperez-implementer</code></td><td>sonnet</td><td>codex</td><td>Escreve o código do dia a dia</td></tr>
+      <tr><td>Mudança difícil</td><td><code>rperez-hard-change</code></td><td>opus</td><td>opus</td><td>Mudanças de alto risco ou complexas</td></tr>
+      <tr><td>Exploração</td><td><code>rperez-explorer</code></td><td>haiku</td><td>swe (fast)</td><td>Lê e mapeia o código, só leitura</td></tr>
+      <tr><td>Painel de revisão</td><td><code>rperez-reviewer-*</code></td><td>opus + sonnet + CLI externo</td><td>opus + gemini + codex</td><td>Revisa o diff de forma independente</td></tr>
+      <tr><td>Juiz da arena</td><td><code>rperez-judge</code></td><td>modelo que não competiu</td><td>modelo que não competiu</td><td>Dá nota aos candidatos</td></tr>
+    </tbody>
+  </table>
+  <h3>Três regras que mantêm a divisão funcionando</h3>
+  <ul>
+    <li>Todo subagente declara <code>model:</code> no arquivo. Sem isso, pode herdar o modelo da sessão principal, e tudo roda no modelo mais caro.</li>
+    <li>Código nunca vai para o subagente genérico embutido. Só os perfis <code>rperez-*</code> escrevem código.</li>
+    <li>O painel de revisão só vale com famílias diferentes de modelo. No Claude Code, a diversidade vem do Codex ou do Gemini CLI, se estiverem instalados; no Devin, já vem nativa.</li>
+  </ul>
+</section>
+
+<section class="view" id="comandos" data-title="Comandos auxiliares">
+  <h2>Comandos auxiliares</h2>
+  <p class="lead">O <code>/rperez-mode</code> chama estes comandos sozinho quando precisa. Você também pode chamá-los direto, para uma tarefa específica.</p>
+  <table class="stack">
+    <thead><tr><th>Comando</th><th>Quando usar</th><th>Altera código?</th><th>O que você recebe</th></tr></thead>
+    <tbody>
+      <tr><td><code>/rperez-setup</code></td><td>Na instalação ou quando liberarem um modelo novo</td><td>Não</td><td>Mapa de papéis e modelos para aprovar</td></tr>
+      <tr><td><code>/rperez-how</code></td><td>Antes de mexer em código que você não conhece</td><td>Não</td><td>Explicação de como aquela parte funciona hoje</td></tr>
+      <tr><td><code>/rperez-architect</code></td><td>Mudança que atravessa módulos ou camadas</td><td>Não</td><td>Proposta de desenho com fronteiras e impactos</td></tr>
+      <tr><td><code>/rperez-interrogate</code></td><td>Antes do PR, ou para revisar qualquer diff</td><td>Não</td><td>Achados de vários modelos em agir, considerar, anotado e descartado</td></tr>
+      <tr><td><code>/rperez-arena</code></td><td>Duas ou mais soluções possíveis e dúvida real</td><td>Sim, em worktrees separadas</td><td>A melhor solução, com notas e o motivo da escolha</td></tr>
+      <tr><td><code>/rperez-swarm</code></td><td>Mesma checagem em muitas partes independentes</td><td>Depende da tarefa</td><td>Relatório único com PASS, ISSUES ou BLOCKED por parte</td></tr>
+      <tr><td><code>/rperez-verify</code></td><td>Provar que o app funciona de ponta a ponta</td><td>Não</td><td>Evidência: saídas, logs e screenshots</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="view" id="arena-swarm" data-title="Arena, Swarm e revisão">
+  <h2>Arena, Swarm e revisão multi-modelo</h2>
+  <p class="lead">Os três comandos rodam vários subagentes ao mesmo tempo, para perguntas diferentes. A arena responde "qual solução?", o swarm responde "está tudo certo em cada parte?" e o interrogate responde "o que há de errado neste diff?".</p>
+  <figure class="fig">
+  <svg viewBox="0 0 760 460" role="img" aria-label="Arena escolhe entre soluções, swarm cobre partes, interrogate revisa o diff">
+    <text class="tt" x="36" y="32">Arena escolhe entre soluções, swarm cobre partes, interrogate revisa o diff</text>
+    <rect class="zn" x="36" y="56" width="336" height="248" rx="8"/><text class="tn" x="52" y="78">Arena · designs concorrentes</text><text class="tb" x="52" y="96">mesma tarefa, N modelos, worktrees separadas</text>
+    <rect class="zn" x="388" y="56" width="336" height="248" rx="8"/><text class="tn" x="404" y="78">Swarm · cobertura em partes</text><text class="tb" x="404" y="96">uma fatia independente por worker</text>
+    <g class="cn"><path d="M96 160V176H204"/><path d="M312 160V176H204"/><path d="M204 160V190" marker-end="url(#ar)"/><path d="M204 228V250" marker-end="url(#ar)"/><path d="M448 160V176H556"/><path d="M664 160V176H556"/><path d="M556 160V190" marker-end="url(#ar)"/><path d="M556 228V250" marker-end="url(#ar)"/><path d="M182 394H204" marker-end="url(#ar)"/><path d="M356 394H378" marker-end="url(#ar)"/><path d="M510 394H532" marker-end="url(#ar)"/></g>
+    <rect class="bx" x="48" y="112" width="96" height="48" rx="8"/><text class="tn" x="96" y="132" text-anchor="middle">Modelo A</text><text class="tb" x="96" y="150" text-anchor="middle">solução 1</text>
+    <rect class="bx" x="156" y="112" width="96" height="48" rx="8"/><text class="tn" x="204" y="132" text-anchor="middle">Modelo B</text><text class="tb" x="204" y="150" text-anchor="middle">solução 2</text>
+    <rect class="bx" x="264" y="112" width="96" height="48" rx="8"/><text class="tn" x="312" y="132" text-anchor="middle">Modelo C</text><text class="tb" x="312" y="150" text-anchor="middle">solução 3</text>
+    <rect class="bx" x="94" y="192" width="220" height="36" rx="8"/><text class="tr" x="204" y="214" text-anchor="middle">Juiz pontua pela rubrica</text>
+    <rect class="ac" x="94" y="252" width="220" height="36" rx="8"/><text class="tn" x="204" y="274" text-anchor="middle">Base + melhores partes</text>
+    <rect class="bx" x="400" y="112" width="96" height="48" rx="8"/><text class="tn" x="448" y="132" text-anchor="middle">Fatia 1</text><text class="tb" x="448" y="150" text-anchor="middle">PASS</text>
+    <rect class="bx" x="508" y="112" width="96" height="48" rx="8"/><text class="tn" x="556" y="132" text-anchor="middle">Fatia 2</text><text class="tb" x="556" y="150" text-anchor="middle">ISSUES</text>
+    <rect class="bx" x="616" y="112" width="96" height="48" rx="8"/><text class="tn" x="664" y="132" text-anchor="middle">Fatia 3</text><text class="tb" x="664" y="150" text-anchor="middle">BLOCKED</text>
+    <rect class="bx" x="446" y="192" width="220" height="36" rx="8"/><text class="tr" x="556" y="214" text-anchor="middle">Espera todos terminarem</text>
+    <rect class="ac" x="446" y="252" width="220" height="36" rx="8"/><text class="tn" x="556" y="274" text-anchor="middle">Um relatório consolidado</text>
+    <rect class="zn" x="36" y="328" width="688" height="108" rx="8"/><text class="tn" x="52" y="350">Interrogate · revisão do diff por modelos diferentes</text>
+    <rect class="bx" x="52" y="368" width="130" height="52" rx="8"/><text class="tr" x="117" y="398" text-anchor="middle">Diff + intenção</text>
+    <rect class="bx" x="206" y="368" width="150" height="52" rx="8"/><text class="tr" x="281" y="398" text-anchor="middle">Revisores A, B, C</text>
+    <rect class="bx" x="380" y="368" width="130" height="52" rx="8"/><text class="tr" x="445" y="398" text-anchor="middle">Líder deduplica</text>
+    <rect class="ac" x="534" y="368" width="174" height="52" rx="8"/><text class="tn" x="621" y="390" text-anchor="middle">agir · considerar</text><text class="tn" x="621" y="408" text-anchor="middle">anotado · descartado</text>
+  </svg>
+  <figcaption>Arena, swarm e interrogate: como cada um trabalha em paralelo.</figcaption>
+  </figure>
+  <p>Na arena, o líder escreve os critérios antes de ver os candidatos, e quem dá a nota é um modelo que não competiu. Se as soluções saírem muito diferentes, o pedido estava vago: o fluxo reescreve e roda de novo. O interrogate nunca edita arquivos, só relata. Cada subagente consome créditos no seu modelo, então o fluxo avisa antes de abrir mais de três.</p>
+</section>
+
+<section class="view" id="portoes" data-title="Portões de aprovação">
+  <h2>Portões de aprovação e segurança</h2>
+  <p class="lead">O fluxo para duas vezes para você aprovar e para sempre antes de qualquer ação irreversível. Fora isso, segue sozinho.</p>
+  <table class="stack">
+    <thead><tr><th>Momento</th><th>O que ele mostra</th><th>O que você responde</th></tr></thead>
+    <tbody>
+      <tr><td>Depois do plano, antes de delegar código</td><td>Playbook escolhido, passos, arquivos afetados e modelos</td><td>"Aprovado", ou o ajuste de escopo</td></tr>
+      <tr><td>Antes do PR</td><td>Diff resumido, evidência de verificação e achados da revisão</td><td>"Pode abrir", ou o que corrigir antes</td></tr>
+      <tr><td>Ação irreversível, a qualquer momento</td><td>A ação e o motivo</td><td>Confirmação explícita</td></tr>
+    </tbody>
+  </table>
+  <p>Contam como ação irreversível: force-push em branch compartilhada, deploy, apagar dados e mandar mensagens para fora do repositório.</p>
+  <p>Toda conversa com você acontece no agente líder. Subagentes não fazem perguntas: quando travam por falta de permissão ou por dúvida, devolvem <code>BLOCKED</code> e o líder decide ou consulta você.</p>
+</section>
+
+<section class="view" id="exemplos" data-title="Exemplos práticos">
+  <h2>Exemplos práticos</h2>
+  <p class="lead">Três situações comuns, do comando até o resultado.</p>
+  <h3>Corrigir um bug</h3>
+  <div class="code"><pre>/rperez-mode o desconto zera em pedidos com mais de 10 itens; test_desconto_lote deve passar</pre><button class="copy" type="button">Copiar</button></div>
+  <ol>
+    <li>O roteador identifica um defeito e escolhe o playbook <strong>Bug fix</strong>.</li>
+    <li>O <code>rperez-explorer</code> mapeia onde o desconto é calculado.</li>
+    <li>O líder reproduz a falha e mostra a saída do teste quebrando.</li>
+    <li>Você aprova o plano.</li>
+    <li>O <code>rperez-implementer</code> corrige; o líder lê o diff real.</li>
+    <li>O mesmo teste passa, e um teste de regressão é adicionado.</li>
+    <li>O <code>/rperez-interrogate</code> revisa; você aprova e o PR é aberto com a saída de antes e de depois.</li>
+  </ol>
+  <h3>Criar uma funcionalidade</h3>
+  <div class="code"><pre>/rperez-mode exportação CSV na tela de propostas; baixar e conferir as colunas</pre><button class="copy" type="button">Copiar</button></div>
+  <ol>
+    <li>Playbook <strong>Feature</strong>. Se tiver cenários Gherkin, cole junto: eles viram os critérios de aceitação.</li>
+    <li>O <code>/rperez-how</code> explica como a tela de propostas funciona hoje.</li>
+    <li>Plano com os testes previstos, da base da pirâmide para cima. Você aprova.</li>
+    <li>Implementação, revisão do diff e verificação na tela real, com screenshot via Playwright.</li>
+  </ol>
+  <h3>Escolher entre duas soluções</h3>
+  <div class="code"><pre>/rperez-arena cache das propostas: Redis ou cache em memória com TTL?</pre><button class="copy" type="button">Copiar</button></div>
+  <ol>
+    <li>Cada modelo constrói uma solução na sua própria worktree.</li>
+    <li>O líder define os critérios antes de ver os candidatos; o juiz dá as notas.</li>
+    <li>Você recebe a solução vencedora, o que foi aproveitado das outras e o motivo da escolha.</li>
+  </ol>
+</section>
+
+<section class="view" id="problemas" data-title="Problemas comuns">
+  <h2>Problemas comuns</h2>
+  <p class="lead">A maioria dos problemas vem de um subagente sem modelo fixo ou de um pedido sem critério de pronto.</p>
+  <table class="stack">
+    <thead><tr><th>Sintoma</th><th>Causa provável</th><th>Como resolver</th></tr></thead>
+    <tbody>
+      <tr><td>Custo alto mesmo em tarefas simples</td><td>Subagente sem <code>model:</code> herdando o modelo do líder</td><td>Confira o frontmatter de cada arquivo em <code>agents/</code> e rode <code>/rperez-setup</code></td></tr>
+      <tr><td>O comando não aparece</td><td>Skill na pasta errada, ou sessão aberta antes da instalação</td><td>Confira as pastas no capítulo de instalação e abra uma sessão nova</td></tr>
+      <tr><td>A revisão traz só achados parecidos</td><td>Painel com uma única família de modelos</td><td>Instale o Codex ou o Gemini CLI (Claude Code) ou troque um revisor de família (Devin)</td></tr>
+      <tr><td>Subagente devolve <code>BLOCKED</code></td><td>Faltou permissão de ferramenta ou informação</td><td>Responda ao líder; se for permissão, libere a ferramenta e peça para retomar</td></tr>
+      <tr><td>Bug fix termina como "inconclusivo"</td><td>Não foi possível reproduzir</td><td>Passe os passos exatos, os dados ou o log do erro e rode de novo</td></tr>
+      <tr><td>Arena com candidatos muito diferentes</td><td>Pedido vago</td><td>Reescreva com critérios claros; o fluxo já sugere a versão mais precisa</td></tr>
+      <tr><td>Fluxo pesado demais para algo pequeno</td><td>Correção trivial passando pelo processo inteiro</td><td>Para um typo, peça direto ao agente, sem <code>/rperez-mode</code></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<div class="pager">
+  <button type="button" id="prev">← Anterior</button>
+  <button type="button" id="next">Próximo →</button>
+</div>
+</main>
+</div>
+
+<script>
+{
+  const views = [...document.querySelectorAll('.view')];
+  const links = [...document.querySelectorAll('nav.toc a')];
+  const prev = document.getElementById('prev'), next = document.getElementById('next');
+  let cur = 0;
+  const show = () => {
+    const h = location.hash.slice(1);
+    const i = views.findIndex(v => v.id === h);
+    cur = i < 0 ? 0 : i;
+    views.forEach((v, k) => v.classList.toggle('on', k === cur));
+    links.forEach((a, k) => k === cur ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+    prev.hidden = cur === 0;
+    next.hidden = cur === views.length - 1;
+    if (cur > 0) prev.textContent = '← ' + views[cur - 1].dataset.title;
+    if (cur < views.length - 1) next.textContent = views[cur + 1].dataset.title + ' →';
+    document.title = views[cur].dataset.title + ' · Manual do rperez-stack';
+    links[cur].scrollIntoView({block: 'nearest', inline: 'nearest'});
+  };
+  const go = i => { location.hash = views[i].id; window.scrollTo(0, 0); };
+  prev.addEventListener('click', () => go(cur - 1));
+  next.addEventListener('click', () => go(cur + 1));
+  links.forEach(a => a.addEventListener('click', () => window.scrollTo(0, 0)));
+  document.addEventListener('keydown', e => {
+    if (e.target.closest('input,textarea')) return;
+    if (e.key === 'ArrowRight' && cur < views.length - 1) go(cur + 1);
+    if (e.key === 'ArrowLeft' && cur > 0) go(cur - 1);
+  });
+  document.querySelectorAll('.copy').forEach(b => b.addEventListener('click', async () => {
+    const t = b.previousElementSibling.textContent;
+    try { await navigator.clipboard.writeText(t); b.textContent = 'Copiado'; }
+    catch (err) { b.textContent = 'Selecione e copie'; }
+    setTimeout(() => { b.textContent = 'Copiar'; }, 1800);
+  }));
+  window.addEventListener('hashchange', show);
+  show();
+}
+</script>
+</body>
+</html>
